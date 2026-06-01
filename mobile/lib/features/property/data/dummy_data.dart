@@ -1,0 +1,191 @@
+import '../domain/property_model.dart';
+
+/// Category chip model used on the home screen.
+class CategoryItem {
+  final String slug;
+  final String label;
+  final String emoji;
+  const CategoryItem(this.slug, this.label, this.emoji);
+}
+
+const kCategories = <CategoryItem>[
+  CategoryItem('all', 'All', '🏙️'),
+  CategoryItem('apartments', 'Apartments', '🏢'),
+  CategoryItem('villas', 'Villas', '🏡'),
+  CategoryItem('plots', 'Plots', '🌳'),
+  CategoryItem('commercial', 'Commercial', '🏬'),
+  CategoryItem('office-spaces', 'Offices', '💼'),
+];
+
+String _img(String seed) => 'https://picsum.photos/seed/$seed/1200/800';
+
+const _agentA = AgentInfo(
+  id: 'agent-1',
+  fullName: 'Aarav Mehta',
+  agencyName: 'Mehta Realty',
+  avatarUrl: 'https://picsum.photos/seed/agent-0/200/200',
+  phone: '+919100000001',
+  isVerified: true,
+  rating: 4.8,
+);
+const _agentB = AgentInfo(
+  id: 'agent-2',
+  fullName: 'Diya Sharma',
+  agencyName: 'Sharma Estates',
+  avatarUrl: 'https://picsum.photos/seed/agent-1/200/200',
+  phone: '+919100000002',
+  isVerified: true,
+  rating: 4.6,
+);
+
+final kDummyProperties = <Property>[
+  Property(
+    id: 'p1',
+    slug: 'sea-facing-apartment-bandra',
+    title: '3 BHK Sea-facing Apartment in Bandra',
+    description:
+        'A wonderful sea-facing apartment in Bandra West with floor-to-ceiling windows, modular kitchen, and premium amenities. Walking distance to the promenade.',
+    listingType: 'SALE',
+    propertyType: 'APARTMENT',
+    price: 42500000,
+    areaSqft: 1450,
+    bedrooms: 3,
+    bathrooms: 3,
+    balconies: 2,
+    city: 'Mumbai',
+    locality: 'Bandra West',
+    state: 'Maharashtra',
+    latitude: 19.0606,
+    longitude: 72.8365,
+    images: [_img('prop-0-0'), _img('prop-0-1'), _img('prop-0-2'), _img('prop-0-3')],
+    amenities: ['Parking', 'Lift', 'Gym', 'Swimming Pool', 'Security', 'Power Backup'],
+    furnishing: 'FURNISHED',
+    isFeatured: true,
+    viewsCount: 642,
+    agent: _agentA,
+  ),
+  Property(
+    id: 'p2',
+    slug: 'luxury-villa-whitefield',
+    title: 'Luxury 4 BHK Villa with Private Pool',
+    description:
+        'Expansive villa in a gated community with a private pool, landscaped garden, and smart-home automation. Perfect for large families.',
+    listingType: 'SALE',
+    propertyType: 'VILLA',
+    price: 78000000,
+    areaSqft: 3800,
+    bedrooms: 4,
+    bathrooms: 5,
+    balconies: 3,
+    city: 'Bengaluru',
+    locality: 'Whitefield',
+    state: 'Karnataka',
+    latitude: 12.9698,
+    longitude: 77.7499,
+    images: [_img('prop-1-0'), _img('prop-1-1'), _img('prop-1-2')],
+    amenities: ['Private Pool', 'Garden', 'Club House', 'CCTV', 'Parking'],
+    furnishing: 'SEMI_FURNISHED',
+    isFeatured: true,
+    viewsCount: callViews(),
+    agent: _agentB,
+  ),
+  Property(
+    id: 'p3',
+    slug: 'modern-2bhk-hinjewadi',
+    title: 'Modern 2 BHK for Rent near Metro',
+    description:
+        'Bright and airy 2 BHK close to the IT park and upcoming metro. Semi-furnished with wardrobes and modular kitchen.',
+    listingType: 'RENT',
+    propertyType: 'APARTMENT',
+    price: 38000,
+    areaSqft: 980,
+    bedrooms: 2,
+    bathrooms: 2,
+    balconies: 1,
+    city: 'Pune',
+    locality: 'Hinjewadi',
+    state: 'Maharashtra',
+    latitude: 18.5912,
+    longitude: 73.738,
+    images: [_img('prop-2-0'), _img('prop-2-1')],
+    amenities: ['Parking', 'Lift', 'Power Backup', 'Gym'],
+    furnishing: 'SEMI_FURNISHED',
+    viewsCount: 210,
+    agent: _agentA,
+  ),
+  Property(
+    id: 'p4',
+    slug: 'penthouse-indiranagar',
+    title: 'Penthouse with Panoramic City View',
+    description:
+        'A stunning penthouse with a private terrace and uninterrupted skyline views. Italian marble flooring and designer interiors.',
+    listingType: 'SALE',
+    propertyType: 'PENTHOUSE',
+    price: 62000000,
+    areaSqft: 3200,
+    bedrooms: 4,
+    bathrooms: 4,
+    balconies: 2,
+    city: 'Bengaluru',
+    locality: 'Indiranagar',
+    state: 'Karnataka',
+    latitude: 12.9719,
+    longitude: 77.6412,
+    images: [_img('prop-10-0'), _img('prop-10-1'), _img('prop-10-2')],
+    amenities: ['Terrace', 'Lift', 'Club House', 'Swimming Pool', 'Security'],
+    furnishing: 'FURNISHED',
+    isFeatured: true,
+    viewsCount: 489,
+    agent: _agentB,
+  ),
+  Property(
+    id: 'p5',
+    slug: 'affordable-2bhk-miyapur',
+    title: 'Affordable 2 BHK for First-time Buyers',
+    description:
+        'Great value 2 BHK in a well-connected neighbourhood with schools and markets nearby. Ideal first home.',
+    listingType: 'SALE',
+    propertyType: 'APARTMENT',
+    price: 5400000,
+    areaSqft: 860,
+    bedrooms: 2,
+    bathrooms: 2,
+    balconies: 1,
+    city: 'Hyderabad',
+    locality: 'Miyapur',
+    state: 'Telangana',
+    latitude: 17.4969,
+    longitude: 78.3716,
+    images: [_img('prop-11-0'), _img('prop-11-1')],
+    amenities: ['Parking', 'Lift', 'Park', '24x7 Water'],
+    furnishing: 'UNFURNISHED',
+    viewsCount: 95,
+    agent: _agentA,
+  ),
+  Property(
+    id: 'p6',
+    slug: 'studio-koramangala',
+    title: 'Cozy 1 BHK Studio Apartment',
+    description:
+        'Compact, fully-furnished studio in the heart of Koramangala. Walkable to cafes, co-working spaces and nightlife.',
+    listingType: 'RENT',
+    propertyType: 'STUDIO',
+    price: 18000,
+    areaSqft: 520,
+    bedrooms: 1,
+    bathrooms: 1,
+    city: 'Bengaluru',
+    locality: 'Koramangala',
+    state: 'Karnataka',
+    latitude: 12.9352,
+    longitude: 77.6245,
+    images: [_img('prop-5-0'), _img('prop-5-1')],
+    amenities: ['Lift', 'Power Backup', 'Security'],
+    furnishing: 'FURNISHED',
+    viewsCount: 158,
+    agent: _agentB,
+  ),
+];
+
+// tiny helper so a couple of cards have varied view counts
+int callViews() => 327;

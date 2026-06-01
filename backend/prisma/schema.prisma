@@ -1,0 +1,591 @@
+// ─────────────────────────────────────────────────────────────
+// EstateHub — Prisma schema (PostgreSQL)
+// Run: npx prisma migrate dev --name init
+// ─────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  USER
+  AGENT
+  ADMIN
+}
+
+enum ListingType {
+  SALE
+  RENT
+}
+
+enum PropertyType {
+  APARTMENT
+  INDEPENDENT_HOUSE
+  VILLA
+  PLOT
+  COMMERCIAL
+  OFFICE
+  SHOP
+  WAREHOUSE
+  FARMHOUSE
+  PENTHOUSE
+  STUDIO
+}
+
+enum FurnishingStatus {
+  UNFURNISHED
+  SEMI_FURNISHED
+  FURNISHED
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  SOLD
+  RENTED
+  INACTIVE
+}
+
+enum VisitStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  CONVERTED
+  LOST
+}
+
+enum OtpPurpose {
+  LOGIN
+  SIGNUP
+  RESET_PASSWORD
+  VERIFY_PHONE
+  VERIFY_EMAIL
+}
+
+enum SubscriptionInterval {
+  MONTH
+  YEAR
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PENDING
+}
+
+enum NotificationType {
+  SYSTEM
+  PROPERTY_APPROVED
+  PROPERTY_REJECTED
+  NEW_LEAD
+  NEW_MESSAGE
+  VISIT_REQUEST
+  VISIT_UPDATE
+  SUBSCRIPTION
+  PROMOTION
+}
+
+enum BannerPosition {
+  HOME_TOP
+  HOME_MIDDLE
+  SEARCH
+  DETAIL
+}
+
+// ───────────────────────────── Users ─────────────────────────────
+
+model User {
+  id              String    @id @default(cuid())
+  role            Role      @default(USER)
+  fullName        String
+  email           String?   @unique
+  phone           String    @unique
+  passwordHash    String?
+  avatarUrl       String?
+  bio             String?
+  isActive        Boolean   @default(true)
+  isPhoneVerified Boolean   @default(false)
+  isEmailVerified Boolean   @default(false)
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  agentProfile     AgentProfile?
+  properties       Property[]        @relation("AgentProperties")
+  favorites        Favorite[]
+  recentlyViewed   RecentlyViewed[]
+  visitsAsUser     Visit[]           @relation("UserVisits")
+  visitsAsAgent    Visit[]           @relation("AgentVisits")
+  leadsAsAgent     Lead[]            @relation("AgentLeads")
+  leadsAsUser      Lead[]            @relation("UserLeads")
+  conversationsBuyer Conversation[]  @relation("BuyerConversations")
+  conversationsAgent Conversation[]  @relation("AgentConversations")
+  messages         Message[]
+  notifications    Notification[]
+  fcmTokens        FcmToken[]
+  subscriptions    Subscription[]
+  refreshTokens    RefreshToken[]
+  reviewsWritten   Review[]          @relation("ReviewAuthor")
+  reviewsReceived  Review[]          @relation("ReviewedAgent")
+  approvedProperties Property[]      @relation("PropertyApprover")
+  verifiedAgents   AgentProfile[]    @relation("AgentVerifier")
+  savingsGoals     SavingsGoal[]
+
+  @@index([role])
+  @@index([phone])
+  @@index([email])
+}
+
+model AgentProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agencyName      String?
+  licenseNumber   String?
+  experienceYears Int       @default(0)
+  about           String?
+  city            String?
+  isVerified      Boolean   @default(false)
+  verifiedAt      DateTime?
+  verifiedById    String?
+  verifiedBy      User?     @relation("AgentVerifier", fields: [verifiedById], references: [id])
+  ratingAvg       Float     @default(0)
+  ratingCount     Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([isVerified])
+}
+
+// ───────────────────────── Categories ────────────────────────────
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  icon        String?
+  description String?
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  properties  Property[]
+
+  @@index([isActive])
+}
+
+// ───────────────────────── Properties ────────────────────────────
+
+model Property {
+  id              String           @id @default(cuid())
+  slug            String           @unique
+  title           String
+  description     String
+
+  listingType     ListingType
+  propertyType    PropertyType
+  status          PropertyStatus   @default(PENDING)
+
+  price           Decimal          @db.Decimal(14, 2)
+  pricePerSqft    Decimal?         @db.Decimal(12, 2)
+  maintenanceFee  Decimal?         @db.Decimal(12, 2)
+  currency        String           @default("INR")
+  isNegotiable    Boolean          @default(false)
+
+  areaSqft        Float
+  plotAreaSqft    Float?
+  bedrooms        Int?
+  bathrooms       Int?
+  balconies       Int?
+  floorNumber     Int?
+  totalFloors     Int?
+  furnishing      FurnishingStatus?
+  ageYears        Int?
+  facing          String?
+  availableFrom   DateTime?
+
+  amenities       String[]
+
+  addressLine     String
+  locality        String?
+  city            String
+  state           String
+  country         String           @default("India")
+  postalCode      String?
+  latitude        Float?
+  longitude       Float?
+
+  isFeatured      Boolean          @default(false)
+  isVerified      Boolean          @default(false)
+  viewsCount      Int              @default(0)
+
+  rejectionReason String?
+  approvedAt      DateTime?
+  approvedById    String?
+  approvedBy      User?            @relation("PropertyApprover", fields: [approvedById], references: [id])
+
+  agentId         String
+  agent           User             @relation("AgentProperties", fields: [agentId], references: [id], onDelete: Cascade)
+  categoryId      String?
+  category        Category?        @relation(fields: [categoryId], references: [id])
+
+  images          PropertyImage[]
+  videos          PropertyVideo[]
+  favorites       Favorite[]
+  recentlyViewed  RecentlyViewed[]
+  visits          Visit[]
+  leads           Lead[]
+  conversations   Conversation[]
+  reviews         Review[]
+  savingsGoals    SavingsGoal[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([city])
+  @@index([listingType])
+  @@index([propertyType])
+  @@index([status])
+  @@index([price])
+  @@index([bedrooms])
+  @@index([agentId])
+  @@index([categoryId])
+  @@index([isFeatured])
+  @@index([latitude, longitude])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  isPrimary  Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId])
+}
+
+model PropertyVideo {
+  id           String   @id @default(cuid())
+  propertyId   String
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url          String
+  thumbnailUrl String?
+  title        String?
+  createdAt    DateTime @default(now())
+
+  @@index([propertyId])
+}
+
+// ─────────────────────── Engagement ──────────────────────────────
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+}
+
+model RecentlyViewed {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([userId, viewedAt])
+}
+
+model Visit {
+  id          String      @id @default(cuid())
+  propertyId  String
+  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation("UserVisits", fields: [userId], references: [id], onDelete: Cascade)
+  agentId     String
+  agent       User        @relation("AgentVisits", fields: [agentId], references: [id], onDelete: Cascade)
+  scheduledAt DateTime
+  status      VisitStatus @default(REQUESTED)
+  note        String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([agentId])
+  @@index([propertyId])
+  @@index([status])
+}
+
+model Lead {
+  id         String     @id @default(cuid())
+  propertyId String?
+  property   Property?  @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  agentId    String
+  agent      User       @relation("AgentLeads", fields: [agentId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?      @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
+  name       String
+  phone      String
+  email      String?
+  message    String?
+  source     String?    @default("app")
+  status     LeadStatus @default(NEW)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([agentId])
+  @@index([status])
+}
+
+// ─────────────────────────── Chat ────────────────────────────────
+
+model Conversation {
+  id            String    @id @default(cuid())
+  buyerId       String
+  buyer         User      @relation("BuyerConversations", fields: [buyerId], references: [id], onDelete: Cascade)
+  agentId       String
+  agent         User      @relation("AgentConversations", fields: [agentId], references: [id], onDelete: Cascade)
+  propertyId    String?
+  property      Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  lastMessage   String?
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  messages      Message[]
+
+  @@unique([buyerId, agentId, propertyId])
+  @@index([buyerId])
+  @@index([agentId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  attachmentUrl  String?
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// ───────────────────── Subscriptions ─────────────────────────────
+
+model SubscriptionPlan {
+  id           String               @id @default(cuid())
+  name         String
+  slug         String               @unique
+  priceCents   Int
+  currency     String               @default("INR")
+  interval     SubscriptionInterval @default(MONTH)
+  listingLimit Int                  @default(10)
+  features     String[]
+  isActive     Boolean              @default(true)
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  agentId   String
+  agent     User               @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  planId    String
+  plan      SubscriptionPlan   @relation(fields: [planId], references: [id])
+  status    SubscriptionStatus @default(PENDING)
+  startedAt DateTime           @default(now())
+  expiresAt DateTime
+  autoRenew Boolean            @default(false)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([agentId])
+  @@index([status])
+}
+
+// ─────────────────────── Banners / Ads ───────────────────────────
+
+model Banner {
+  id        String         @id @default(cuid())
+  title     String
+  imageUrl  String
+  targetUrl String?
+  position  BannerPosition @default(HOME_TOP)
+  isActive  Boolean        @default(true)
+  sortOrder Int            @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([position, isActive])
+}
+
+// ──────────────────── Notifications ──────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType @default(SYSTEM)
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+}
+
+model FcmToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  device    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ───────────────────────── Reviews ───────────────────────────────
+
+model Review {
+  id         String    @id @default(cuid())
+  authorId   String
+  author     User      @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  agentId    String?
+  agent      User?     @relation("ReviewedAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  rating     Int
+  comment    String?
+  createdAt  DateTime  @default(now())
+
+  @@index([agentId])
+  @@index([propertyId])
+}
+
+// ───────────────────── Auth helpers ──────────────────────────────
+
+model Otp {
+  id         String     @id @default(cuid())
+  identifier String // phone or email
+  codeHash   String
+  purpose    OtpPurpose
+  expiresAt  DateTime
+  attempts   Int        @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([identifier, purpose])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ───────────── GharGullak — save towards a property ──────────────
+// Gullak-style savings, but the goal is a home / down payment.
+
+enum SavingsFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum SavingsGoalStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+}
+
+enum SavingsTxnType {
+  DEPOSIT
+  WITHDRAWAL
+  INTEREST
+}
+
+model SavingsGoal {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title             String
+  // Optional link to a real listing the user is saving for.
+  propertyId        String?
+  property          Property?          @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  targetAmount      Decimal            @db.Decimal(14, 2)
+  savedAmount       Decimal            @default(0) @db.Decimal(14, 2)
+  currency          String             @default("INR")
+  targetDate        DateTime?
+
+  // Gullak-style automation + "Gold+" yield boost.
+  autoSaveAmount    Decimal?           @db.Decimal(12, 2)
+  autoSaveFrequency SavingsFrequency?
+  roundUpEnabled    Boolean            @default(false)
+  interestRate      Float              @default(5) // annual %, used for projections
+
+  status            SavingsGoalStatus  @default(ACTIVE)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  transactions      SavingsTransaction[]
+
+  @@index([userId, status])
+}
+
+model SavingsTransaction {
+  id        String         @id @default(cuid())
+  goalId    String
+  goal      SavingsGoal    @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  amount    Decimal        @db.Decimal(12, 2)
+  type      SavingsTxnType @default(DEPOSIT)
+  note      String?
+  createdAt DateTime       @default(now())
+
+  @@index([goalId, createdAt])
+}

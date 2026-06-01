@@ -1,0 +1,32 @@
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# ===== Secrets / env (NEVER commit) =====
+.env
+.env.*
+!.env.example
+**/firebase-service-account.json
+mobile/lib/core/config/secrets.dart
+
+# ===== Node / backend =====
+node_modules/
+dist/
+*.log
+logs/
+coverage/
+*.tsbuildinfo
+backend/uploads/
+
+# ===== Flutter / mobile =====
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# ===== Claude Code local settings =====
+.claude/
